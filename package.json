@@ -1,20 +1,24 @@
 {
-  "name": "plantilla-hono",
-  "type": "module",
-  "scripts": {
-    "dev": "tsx watch src/index.ts",
-    "build": "tsc",
-    "start": "node dist/index.js"
-  },
-  "dependencies": {
-    "@hono/node-server": "^2.1.4",
-    "hono": "^5.0.0"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "2.6.11",
-    "@hono/cli": "^1.0.0",
-    "@types/node": "^26.1.1",
-    "tsx": "^4.23.0",
-    "typescript": "^7.0.2"
-  }
+	"name": "plantilla-hono",
+	"type": "module",
+	"scripts": {
+		"dev": "tsx watch src/index.ts",
+		"build": "tsc",
+		"start": "node dist/index.js",
+		"format": "biome format --write",
+		"lint": "biome lint",
+		"biome:check": "biome check",
+		"biome:fix": "biome check --write"
+	},
+	"dependencies": {
+		"@hono/node-server": "^2.1.4",
+		"hono": "^5.0.0"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.11",
+		"@hono/cli": "^1.0.0",
+		"@types/node": "^26.1.1",
+		"tsx": "^4.23.0",
+		"typescript": "^7.0.2"
+	}
 }
