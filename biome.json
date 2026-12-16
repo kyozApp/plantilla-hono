@@ -36,7 +36,10 @@
 					"level": "on",
 					"options": {
 						"groups": [
-							[":URL:", ":NODE:", ":PACKAGE_WITH_PROTOCOL:", ":PACKAGE:"],
+							":URL:",
+							":NODE:",
+							":PACKAGE_WITH_PROTOCOL:",
+							":PACKAGE:",
 							":BLANK_LINE:",
 							":ALIAS:",
 							":BLANK_LINE:",
