@@ -11,6 +11,7 @@
     "hono": "^5.0.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "@hono/cli": "^1.0.0",
     "@types/node": "^26.1.1",
     "tsx": "^4.23.0",
