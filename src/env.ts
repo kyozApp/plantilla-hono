@@ -2,7 +2,7 @@ import * as v from "valibot";
 
 const EnvSchema = v.object({
 	PORT: v.pipe(
-		v.string("Required"),
+		v.string(),
 		v.trim(),
 		v.digits("Must contain only digits"),
 		v.toNumber(),
@@ -15,7 +15,7 @@ const EnvSchema = v.object({
 		"Must be one of: development, production, test",
 	),
 	CORS_ORIGIN: v.pipe(
-		v.string("Required"),
+		v.string(),
 		v.trim(),
 		v.union([
 			v.literal("*"),
