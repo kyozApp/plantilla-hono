@@ -1,7 +1,7 @@
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 
-import { registerDocs } from "./docs/index.js";
+import { docsRouter } from "./docs/index.js";
 import { configureValibot } from "./lib/valibot.js";
 import { errorHandler } from "./middlewares/error-handler.js";
 import { registerMiddlewares } from "./middlewares/index.js";
@@ -19,8 +19,7 @@ app.use("/static/*", serveStatic({ root: "./" }));
 
 app.route("/", systemRouter);
 app.route("/api/v1", router);
-
-registerDocs(app);
+app.route("/docs", docsRouter);
 
 app.notFound(notFoundHandler);
 app.onError(errorHandler);

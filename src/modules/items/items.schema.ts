@@ -46,8 +46,8 @@ const itemSchema = v.object({
 export const listItemsSchema = {
 	response: v.object({
 		success: v.literal(true),
-		message: v.string(),
-		code: v.string(),
+		message: v.pipe(v.string(), v.examples(["Lista de ítems."])),
+		code: v.literal("ITEMS_LISTED"),
 		statusCode: v.literal(200),
 		data: v.array(itemSchema),
 		error: v.null(),
@@ -58,8 +58,8 @@ export const getItemSchema = {
 	param: v.object({ id: itemIdSchema }),
 	response: v.object({
 		success: v.literal(true),
-		message: v.string(),
-		code: v.string(),
+		message: v.pipe(v.string(), v.examples(["Detalles del ítem."])),
+		code: v.literal("ITEM_FOUND"),
 		statusCode: v.literal(200),
 		data: itemSchema,
 		error: v.null(),
@@ -93,8 +93,8 @@ export const createItemSchema = {
 	}),
 	response: v.object({
 		success: v.literal(true),
-		message: v.string(),
-		code: v.string(),
+		message: v.pipe(v.string(), v.examples(["Ítem creado exitosamente."])),
+		code: v.literal("ITEM_CREATED"),
 		statusCode: v.literal(201),
 		data: v.omit(itemSchema, ["updatedAt"]),
 		error: v.null(),
@@ -106,8 +106,8 @@ export const replaceItemSchema = {
 	json: createItemSchema.json,
 	response: v.object({
 		success: v.literal(true),
-		message: v.string(),
-		code: v.string(),
+		message: v.pipe(v.string(), v.examples(["Ítem reemplazado exitosamente."])),
+		code: v.literal("ITEM_REPLACED"),
 		statusCode: v.literal(200),
 		data: v.omit(itemSchema, ["createdAt"]),
 		error: v.null(),
@@ -122,8 +122,8 @@ export const updateItemSchema = {
 	),
 	response: v.object({
 		success: v.literal(true),
-		message: v.string(),
-		code: v.string(),
+		message: v.pipe(v.string(), v.examples(["Ítem actualizado exitosamente."])),
+		code: v.literal("ITEM_UPDATED"),
 		statusCode: v.literal(200),
 		data: v.omit(itemSchema, ["createdAt"]),
 		error: v.null(),
@@ -134,15 +134,42 @@ export const deleteItemSchema = {
 	param: v.object({ id: itemIdSchema }),
 	response: v.object({
 		success: v.literal(true),
-		message: v.string(),
-		code: v.string(),
+		message: v.pipe(v.string(), v.examples(["Ítem eliminado exitosamente."])),
+		code: v.literal("ITEM_DELETED"),
 		statusCode: v.literal(200),
 		data: v.null(),
 		error: v.null(),
 	}),
 };
 
+// ============================================================
+// TIPOS INFERIDOS
+// ============================================================
+
 export type Item = v.InferOutput<typeof itemSchema>;
+
+export type ListItemsOutput = v.InferOutput<
+	typeof listItemsSchema.response
+>["data"];
+export type GetItemOutput = v.InferOutput<
+	typeof getItemSchema.response
+>["data"];
+
 export type CreateItemInput = v.InferOutput<typeof createItemSchema.json>;
+export type CreateItemOutput = v.InferOutput<
+	typeof createItemSchema.response
+>["data"];
+
 export type ReplaceItemInput = v.InferOutput<typeof replaceItemSchema.json>;
+export type ReplaceItemOutput = v.InferOutput<
+	typeof replaceItemSchema.response
+>["data"];
+
 export type UpdateItemInput = v.InferOutput<typeof updateItemSchema.json>;
+export type UpdateItemOutput = v.InferOutput<
+	typeof updateItemSchema.response
+>["data"];
+
+export type DeleteItemOutput = v.InferOutput<
+	typeof deleteItemSchema.response
+>["data"];

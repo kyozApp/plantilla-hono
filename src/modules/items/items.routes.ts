@@ -101,13 +101,13 @@ export const itemsRouter = new Hono()
 	.delete(
 		"/:id",
 		defineHandler(deleteItemSchema)((_c, { param }) => {
-			deleteItem(param.id);
+			const data = deleteItem(param.id);
 			return {
 				success: true,
 				message: "Ítem eliminado exitosamente.",
 				code: "ITEM_DELETED",
 				statusCode: 200,
-				data: null,
+				data,
 				error: null,
 			};
 		}),

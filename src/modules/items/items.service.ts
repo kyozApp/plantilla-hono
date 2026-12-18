@@ -1,9 +1,15 @@
 import { itemErrors } from "./items.errors.js";
 import type {
 	CreateItemInput,
+	CreateItemOutput,
+	DeleteItemOutput,
+	GetItemOutput,
 	Item,
+	ListItemsOutput,
 	ReplaceItemInput,
+	ReplaceItemOutput,
 	UpdateItemInput,
+	UpdateItemOutput,
 } from "./items.schema.js";
 
 const now = new Date().toISOString();
@@ -39,10 +45,10 @@ const hasDuplicateName = (name: string, excludeId?: string): boolean => {
 // ============================================================
 
 /** Devuelve todos los ítems registrados. */
-export const listItems = (): Item[] => Array.from(store.values());
+export const listItems = (): ListItemsOutput => Array.from(store.values());
 
 /** Busca un ítem por ID o lanza 404 si no existe. */
-export const getItemById = (id: string): Item => {
+export const getItemById = (id: string): GetItemOutput => {
 	const item = store.get(id);
 
 	if (!item) {
@@ -57,7 +63,7 @@ export const getItemById = (id: string): Item => {
 // ============================================================
 
 /** Crea un nuevo ítem verificando que su nombre sea único. */
-export const createItem = (input: CreateItemInput): Item => {
+export const createItem = (input: CreateItemInput): CreateItemOutput => {
 	if (hasDuplicateName(input.name)) {
 		throw itemErrors.nameAlreadyExists();
 	}
@@ -72,11 +78,16 @@ export const createItem = (input: CreateItemInput): Item => {
 	};
 
 	store.set(item.id, item);
-	return item;
+
+	const { updatedAt: _, ...created } = item;
+	return created;
 };
 
 /** Reemplaza completamente un ítem existente validando unicidad de nombre. */
-export const replaceItem = (id: string, input: ReplaceItemInput): Item => {
+export const replaceItem = (
+	id: string,
+	input: ReplaceItemInput,
+): ReplaceItemOutput => {
 	const existing = getItemById(id);
 
 	if (hasDuplicateName(input.name, id)) {
@@ -92,11 +103,16 @@ export const replaceItem = (id: string, input: ReplaceItemInput): Item => {
 	};
 
 	store.set(id, replaced);
-	return replaced;
+
+	const { createdAt: _, ...result } = replaced;
+	return result;
 };
 
 /** Actualiza parcialmente un ítem existente validando unicidad de nombre. */
-export const updateItem = (id: string, input: UpdateItemInput): Item => {
+export const updateItem = (
+	id: string,
+	input: UpdateItemInput,
+): UpdateItemOutput => {
 	const existing = getItemById(id);
 
 	if (input.name && hasDuplicateName(input.name, id)) {
@@ -110,12 +126,16 @@ export const updateItem = (id: string, input: UpdateItemInput): Item => {
 	};
 
 	store.set(id, updated);
-	return updated;
+
+	const { createdAt: _, ...result } = updated;
+	return result;
 };
 
 /** Elimina un ítem por ID o lanza 404 si no existe. */
-export const deleteItem = (id: string): void => {
+export const deleteItem = (id: string): DeleteItemOutput => {
 	if (!store.delete(id)) {
 		throw itemErrors.notFound();
 	}
+
+	return null;
 };

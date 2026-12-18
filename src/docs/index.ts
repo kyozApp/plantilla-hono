@@ -1,7 +1,7 @@
 import { Scalar } from "@scalar/hono-api-reference";
-import type { Hono } from "hono";
 
 import { itemsOpenApiPaths } from "../modules/items/items.docs.js";
+import { openApiSharedComponents } from "./schema.js";
 
 const SCALAR_CUSTOM_CSS = `
 	.light-mode {
@@ -64,6 +64,7 @@ const openApiDocument = {
 				description: "Autenticación con token Bearer. Formato: Bearer {token}",
 			},
 		},
+		...openApiSharedComponents,
 	},
 	paths: {
 		"/health": {
@@ -95,16 +96,9 @@ const openApiDocument = {
 	},
 };
 
-/** Monta el documento OpenAPI 3.1 (/openapi.json) y la interfaz interactiva de Scalar (/docs). */
-export const registerDocs = (app: Hono) => {
-	app.get("/openapi.json", (c) => c.json(openApiDocument));
-
-	app.get(
-		"/docs",
-		Scalar({
-			url: "/openapi.json",
-			theme: "none",
-			customCss: SCALAR_CUSTOM_CSS,
-		}),
-	);
-};
+/** Sub-app de Scalar que sirve la interfaz (/docs) y el documento OpenAPI 3.1 (/docs/openapi.json). */
+export const docsRouter = Scalar.serve({
+	document: openApiDocument,
+	theme: "none",
+	customCss: SCALAR_CUSTOM_CSS,
+});

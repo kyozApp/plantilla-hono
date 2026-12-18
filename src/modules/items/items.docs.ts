@@ -1,8 +1,11 @@
 import {
-	openApiErrorContent,
+	openApiValidationErrorRef,
+	toOpenApiError,
 	toOpenApiParameters,
+	toOpenApiResponse,
 	toOpenApiSchema,
 } from "../../docs/schema.js";
+import { itemErrors } from "./items.errors.js";
 import {
 	createItemSchema,
 	deleteItemSchema,
@@ -21,14 +24,7 @@ export const itemsOpenApiPaths = {
 			description: "Obtiene la lista completa de ítems registrados.",
 			tags: TAGS,
 			responses: {
-				"200": {
-					description: "Lista de ítems obtenida exitosamente.",
-					content: {
-						"application/json": {
-							schema: toOpenApiSchema(listItemsSchema.response, "output"),
-						},
-					},
-				},
+				"200": toOpenApiResponse(listItemsSchema.response),
 			},
 		},
 		post: {
@@ -44,22 +40,9 @@ export const itemsOpenApiPaths = {
 				},
 			},
 			responses: {
-				"201": {
-					description: "Ítem creado exitosamente.",
-					content: {
-						"application/json": {
-							schema: toOpenApiSchema(createItemSchema.response, "output"),
-						},
-					},
-				},
-				"400": {
-					description: "Datos de entrada inválidos.",
-					content: openApiErrorContent,
-				},
-				"409": {
-					description: "Ya existe un ítem con ese nombre.",
-					content: openApiErrorContent,
-				},
+				"201": toOpenApiResponse(createItemSchema.response),
+				"400": openApiValidationErrorRef,
+				"409": toOpenApiError(itemErrors.nameAlreadyExists()),
 			},
 		},
 	},
@@ -70,22 +53,9 @@ export const itemsOpenApiPaths = {
 			tags: TAGS,
 			parameters: toOpenApiParameters(getItemSchema.param, "path"),
 			responses: {
-				"200": {
-					description: "Ítem encontrado.",
-					content: {
-						"application/json": {
-							schema: toOpenApiSchema(getItemSchema.response, "output"),
-						},
-					},
-				},
-				"400": {
-					description: "ID de ítem inválido.",
-					content: openApiErrorContent,
-				},
-				"404": {
-					description: "Ítem no encontrado.",
-					content: openApiErrorContent,
-				},
+				"200": toOpenApiResponse(getItemSchema.response),
+				"400": openApiValidationErrorRef,
+				"404": toOpenApiError(itemErrors.notFound()),
 			},
 		},
 		put: {
@@ -102,26 +72,10 @@ export const itemsOpenApiPaths = {
 				},
 			},
 			responses: {
-				"200": {
-					description: "Ítem reemplazado exitosamente.",
-					content: {
-						"application/json": {
-							schema: toOpenApiSchema(replaceItemSchema.response, "output"),
-						},
-					},
-				},
-				"400": {
-					description: "Datos de entrada inválidos.",
-					content: openApiErrorContent,
-				},
-				"404": {
-					description: "Ítem no encontrado.",
-					content: openApiErrorContent,
-				},
-				"409": {
-					description: "Ya existe un ítem con ese nombre.",
-					content: openApiErrorContent,
-				},
+				"200": toOpenApiResponse(replaceItemSchema.response),
+				"400": openApiValidationErrorRef,
+				"404": toOpenApiError(itemErrors.notFound()),
+				"409": toOpenApiError(itemErrors.nameAlreadyExists()),
 			},
 		},
 		patch: {
@@ -138,26 +92,10 @@ export const itemsOpenApiPaths = {
 				},
 			},
 			responses: {
-				"200": {
-					description: "Ítem actualizado exitosamente.",
-					content: {
-						"application/json": {
-							schema: toOpenApiSchema(updateItemSchema.response, "output"),
-						},
-					},
-				},
-				"400": {
-					description: "Datos de entrada inválidos.",
-					content: openApiErrorContent,
-				},
-				"404": {
-					description: "Ítem no encontrado.",
-					content: openApiErrorContent,
-				},
-				"409": {
-					description: "Ya existe un ítem con ese nombre.",
-					content: openApiErrorContent,
-				},
+				"200": toOpenApiResponse(updateItemSchema.response),
+				"400": openApiValidationErrorRef,
+				"404": toOpenApiError(itemErrors.notFound()),
+				"409": toOpenApiError(itemErrors.nameAlreadyExists()),
 			},
 		},
 		delete: {
@@ -166,22 +104,9 @@ export const itemsOpenApiPaths = {
 			tags: TAGS,
 			parameters: toOpenApiParameters(deleteItemSchema.param, "path"),
 			responses: {
-				"200": {
-					description: "Ítem eliminado exitosamente.",
-					content: {
-						"application/json": {
-							schema: toOpenApiSchema(deleteItemSchema.response, "output"),
-						},
-					},
-				},
-				"400": {
-					description: "ID de ítem inválido.",
-					content: openApiErrorContent,
-				},
-				"404": {
-					description: "Ítem no encontrado.",
-					content: openApiErrorContent,
-				},
+				"200": toOpenApiResponse(deleteItemSchema.response),
+				"400": openApiValidationErrorRef,
+				"404": toOpenApiError(itemErrors.notFound()),
 			},
 		},
 	},
