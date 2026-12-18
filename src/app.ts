@@ -1,14 +1,28 @@
+import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
-import { cors } from "hono/cors";
 
-import { env } from "./env.js";
+import { registerDocs } from "./docs/index.js";
+import { configureValibot } from "./lib/valibot.js";
+import { errorHandler } from "./middlewares/error-handler.js";
+import { registerMiddlewares } from "./middlewares/index.js";
+import { notFoundHandler } from "./middlewares/not-found.js";
+import { router } from "./routes/index.js";
+import { systemRouter } from "./routes/system.js";
+
+configureValibot();
 
 const app = new Hono();
 
-app.use("*", cors({ origin: env.CORS_ORIGIN }));
+registerMiddlewares(app);
 
-app.get("/", (c) => {
-	return c.text("Hello Hono!");
-});
+app.use("/static/*", serveStatic({ root: "./" }));
+
+app.route("/", systemRouter);
+app.route("/api/v1", router);
+
+registerDocs(app);
+
+app.notFound(notFoundHandler);
+app.onError(errorHandler);
 
 export default app;
