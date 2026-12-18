@@ -17,8 +17,8 @@ export const registerMiddlewares = (app: Hono) => {
 		app.use(logger());
 	}
 
-	// Cabeceras HTTP de seguridad (nosniff, HSTS, X-Frame-Options, etc.)
-	app.use(secureHeaders());
+	// Cabeceras HTTP de seguridad (nosniff, HSTS, X-Frame-Options, etc.; permite overrides por ruta)
+	app.use(secureHeaders({ overwrite: false }));
 
 	// Políticas de CORS (credentials solo cuando hay orígenes explícitos)
 	app.use(

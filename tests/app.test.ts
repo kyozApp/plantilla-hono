@@ -6,6 +6,7 @@ import { describe, it } from "node:test";
 import { Hono } from "hono";
 
 import app from "../src/app.js";
+import { registerMiddlewares } from "../src/middlewares/index.js";
 import { notFoundHandler } from "../src/middlewares/not-found.js";
 import { registerStaticFiles } from "../src/middlewares/static.js";
 
@@ -31,6 +32,10 @@ describe("Rutas del sistema, documentación y estáticos", () => {
 		};
 
 		assert.equal(res.status, 200);
+		assert.equal(
+			res.headers.get("cross-origin-resource-policy"),
+			"same-origin",
+		);
 		assert.equal(body.status, "ok");
 		assert.equal(typeof body.uptime, "number");
 		assert.ok(!Number.isNaN(Date.parse(body.timestamp)));
@@ -64,11 +69,17 @@ describe("Rutas del sistema, documentación y estáticos", () => {
 			writeFileSync(join(tempStaticDir, ".secret"), "oculto");
 
 			const testApp = new Hono();
+			registerMiddlewares(testApp);
 			registerStaticFiles(testApp, tempStaticDir);
 			testApp.notFound(notFoundHandler);
 
 			const publicRes = await testApp.request("/static/hello.txt");
 			assert.equal(publicRes.status, 200);
+			assert.equal(
+				publicRes.headers.get("cross-origin-resource-policy"),
+				"cross-origin",
+			);
+			assert.equal(publicRes.headers.get("x-content-type-options"), "nosniff");
 			assert.equal(await publicRes.text(), "hola estático");
 
 			for (const hiddenPath of ["/static/.secret", "/static/%2esecret"]) {
@@ -76,6 +87,10 @@ describe("Rutas del sistema, documentación y estáticos", () => {
 				const body = (await res.json()) as ApiErrorResponse;
 
 				assert.equal(res.status, 404);
+				assert.equal(
+					res.headers.get("cross-origin-resource-policy"),
+					"same-origin",
+				);
 				assert.equal(body.success, false);
 				assert.equal(body.code, "ROUTE_NOT_FOUND");
 				assert.equal(body.statusCode, 404);

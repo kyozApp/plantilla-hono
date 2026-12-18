@@ -28,11 +28,7 @@ cp .env.example .env.test
 ### 3. Personalizar la plantilla
 
 1. En **`package.json`**, actualiza el campo `"name"` con el nombre de tu proyecto.
-2. Configura tus variables de entorno (`.env` y `.env.test` están ignorados en `.gitignore`; solo `.env.example` se sube a git):
-   - **Desarrollo (`pnpm dev`):** usa `.env` (`PORT`, `NODE_ENV=development`, `CORS_ORIGIN` y opcionalmente `ENABLE_DOCS`).
-   - **Pruebas (`pnpm test`):** exige `.env.test` (o variables inyectadas en CI) con `NODE_ENV=test`. No lee `.env` para evitar tocar datos de desarrollo.
-   - **Producción (`pnpm start`):** exige el `.env` propio del servidor o las variables inyectadas por `systemd` / tu plataforma. Con `NODE_ENV=production`, `CORS_ORIGIN` **no** puede ser `*` (debe ser una lista separada por coma de orígenes HTTP/HTTPS válidos sin barra final ni path) y `ENABLE_DOCS` es `false` por defecto.
-3. _(Opcional)_ Si tu API necesita servir archivos públicos locales (logos, PDFs, assets fijos), crea la carpeta **`static/`** en la raíz del proyecto; se servirá automáticamente en `/static/*` bloqueando archivos ocultos. Para archivos subidos por usuarios en producción, usa una carpeta ignorada en `.gitignore` (ej. `uploads/`) o almacenamiento externo (S3 / R2).
+2. Configura tus variables de entorno en `.env` y `.env.test` (usa `NODE_ENV=test` en `.env.test`; ambos están ignorados en `.gitignore`).
 
 ### 4. Iniciar en desarrollo
 
@@ -40,9 +36,7 @@ cp .env.example .env.test
 pnpm dev
 ```
 
-- API base: `http://localhost:8001/api/v1`
 - Documentación interactiva (Scalar): `http://localhost:8001/docs`
-- Especificación OpenAPI 3.1: `http://localhost:8001/docs/openapi.json`
 - Estado del servidor: `http://localhost:8001/health`
 
 ---
@@ -52,7 +46,8 @@ pnpm dev
 | Comando            | Descripción                                                            |
 | ------------------ | ---------------------------------------------------------------------- |
 | `pnpm dev`         | Inicia el servidor en modo watch con `.env`.                           |
-| `pnpm build`       | Compila `src/` a `dist/` usando `tsconfig.build.json`.                 |
+| `pnpm clean`       | Elimina la carpeta compilada `dist/`.                                  |
+| `pnpm build`       | Limpia `dist/` y compila `src/` usando `tsconfig.build.json`.          |
 | `pnpm start`       | Ejecuta el servidor compilado (`dist/index.js`).                       |
 | `pnpm test`        | Ejecuta pruebas de módulos (`src/**/*.test.ts`) y globales (`tests/`). |
 | `pnpm typecheck`   | Verifica tipos de TypeScript en `src/` y `tests/`.                     |

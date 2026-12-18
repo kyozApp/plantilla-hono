@@ -1,7 +1,10 @@
 import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 
-if (existsSync(".env.test")) {
-	process.loadEnvFile(".env.test");
+const envTestPath = resolve(import.meta.dirname, "../.env.test");
+
+if (existsSync(envTestPath)) {
+	process.loadEnvFile(envTestPath);
 }
 
 if (process.env.NODE_ENV && process.env.NODE_ENV !== "test") {

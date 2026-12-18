@@ -128,7 +128,14 @@ const isValidationCause = (cause: unknown): cause is ValidationCause =>
 	typeof cause === "object" &&
 	cause !== null &&
 	"issues" in cause &&
-	Array.isArray(cause.issues);
+	Array.isArray(cause.issues) &&
+	cause.issues.every(
+		(group) =>
+			typeof group === "object" &&
+			group !== null &&
+			"issues" in group &&
+			Array.isArray(group.issues),
+	);
 
 const formatValidationIssues = (
 	cause: ValidationCause,

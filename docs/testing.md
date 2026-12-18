@@ -16,7 +16,7 @@ tests/
 ├── setup.ts                # Precarga del entorno de pruebas (NODE_ENV=test)
 ├── app.test.ts             # Healthcheck (/health), Scalar/OpenAPI, estáticos y 404 global
 ├── env.test.ts             # Validación de variables de entorno (parseEnv)
-└── error-handler.test.ts   # Manejo de AppException, HTTPException y errores 5xx
+└── error-handler.test.ts   # Manejo de AppException, HTTPException, requestTimeout (408) y errores 5xx
 ```
 
 - **Módulos autocontenidos:** cada dominio incluye su propio `<recurso>.test.ts`. Si eliminas o reemplazas `src/modules/items/`, sus pruebas se eliminan con él sin romper `tests/`.

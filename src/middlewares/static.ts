@@ -24,7 +24,11 @@ export const registerStaticFiles = (
 			return c.notFound();
 		}
 
-		return next();
+		await next();
+
+		if (c.res.status < 400) {
+			c.res.headers.set("Cross-Origin-Resource-Policy", "cross-origin");
+		}
 	});
 
 	app.use(

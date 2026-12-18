@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 import { Hono } from "hono";
+import { defineHandler } from "hono/handler";
 import { HTTPException } from "hono/http-exception";
 import { requestId } from "hono/request-id";
+import * as v from "valibot";
 
 import { AppException } from "../src/lib/app-exception.js";
 import { errorHandler } from "../src/middlewares/error-handler.js";
+import { requestTimeout } from "../src/middlewares/timeout.js";
 
 const createTestApp = () => {
 	const testApp = new Hono();
@@ -50,6 +54,31 @@ const createTestApp = () => {
 			}),
 		});
 	});
+
+	testApp.get("/http-form-data", () => {
+		throw new HTTPException(400, {
+			message: "Malformed FormData request. Invalid boundary",
+		});
+	});
+
+	testApp.get("/http-custom-issues", () => {
+		throw new HTTPException(400, {
+			message: "Error personalizado.",
+			cause: { issues: ["no-es-grupo-de-defineHandler"] },
+		});
+	});
+
+	testApp.get("/timeout", requestTimeout(20), async (c) => {
+		await delay(60);
+		return c.json({ ok: true });
+	});
+
+	testApp.get(
+		"/bad-response",
+		defineHandler({
+			response: v.object({ count: v.number() }),
+		})(() => ({ count: "invalido" }) as unknown as { count: number }),
+	);
 
 	testApp.get("/unhandled", () => {
 		throw new Error("Fallo inesperado");
@@ -154,6 +183,90 @@ describe("errorHandler", () => {
 			assert.equal(res503.headers.get("retry-after"), "30");
 			assert.equal(body503.code, "SERVICE_UNAVAILABLE");
 			assert.equal(typeof body503.error.requestId, "string");
+		} finally {
+			console.error = originalError;
+		}
+	});
+
+	it("devuelve 408 uniforme cuando excede requestTimeout", async () => {
+		const testApp = createTestApp();
+		const res = await testApp.request("/timeout");
+		const body = await res.json();
+
+		assert.equal(res.status, 408);
+		assert.deepEqual(body, {
+			success: false,
+			message: "La solicitud excedió el tiempo máximo de espera.",
+			code: "REQUEST_TIMEOUT",
+			statusCode: 408,
+			data: null,
+			error: {
+				requestId: null,
+				detail: null,
+			},
+		});
+	});
+
+	it("devuelve 400 INVALID_FORM_DATA y tolera causes con issues no estándar", async () => {
+		const testApp = createTestApp();
+
+		const formRes = await testApp.request("/http-form-data");
+		const formBody = await formRes.json();
+
+		assert.equal(formRes.status, 400);
+		assert.deepEqual(formBody, {
+			success: false,
+			message: "El formulario enviado no es válido.",
+			code: "INVALID_FORM_DATA",
+			statusCode: 400,
+			data: null,
+			error: {
+				requestId: null,
+				detail: null,
+			},
+		});
+
+		const customRes = await testApp.request("/http-custom-issues");
+		const customBody = await customRes.json();
+
+		assert.equal(customRes.status, 400);
+		assert.deepEqual(customBody, {
+			success: false,
+			message: "Error personalizado.",
+			code: "BAD_REQUEST",
+			statusCode: 400,
+			data: null,
+			error: {
+				requestId: null,
+				detail: null,
+			},
+		});
+	});
+
+	it("devuelve 500 con requestId cuando falla la validación de response en defineHandler", async () => {
+		const testApp = createTestApp();
+		const originalError = console.error;
+		console.error = () => {};
+
+		try {
+			const res = await testApp.request("/bad-response");
+			const body = (await res.json()) as {
+				success: boolean;
+				message: string;
+				code: string;
+				statusCode: number;
+				data: null;
+				error: { requestId: string | null; detail: null };
+			};
+
+			assert.equal(res.status, 500);
+			assert.equal(body.success, false);
+			assert.equal(body.code, "INTERNAL_SERVER_ERROR");
+			assert.equal(body.message, "Ocurrió un error interno en el servidor.");
+			assert.equal(body.statusCode, 500);
+			assert.equal(body.data, null);
+			assert.equal(typeof body.error.requestId, "string");
+			assert.equal(body.error.detail, null);
 		} finally {
 			console.error = originalError;
 		}
