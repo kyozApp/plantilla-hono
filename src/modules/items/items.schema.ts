@@ -11,6 +11,25 @@ const itemIdSchema = v.pipe(
 	v.examples(["019557a2-7b81-7f83-99b8-17a412b3c4d5"]),
 );
 
+const itemNameSchema = v.pipe(
+	v.string("El nombre debe ser un texto válido."),
+	v.trim(),
+	v.nonEmpty("El nombre es obligatorio."),
+	v.minLength(3, "El nombre debe tener al menos 3 caracteres."),
+	v.maxLength(100, "El nombre no puede superar los 100 caracteres."),
+	v.description("Nombre único del ítem."),
+	v.examples(["Teclado mecánico"]),
+);
+
+const itemDescriptionSchema = v.pipe(
+	v.string("La descripción debe ser un texto válido."),
+	v.trim(),
+	v.nonEmpty("La descripción no puede estar vacía."),
+	v.maxLength(500, "La descripción no puede superar los 500 caracteres."),
+	v.description("Descripción opcional del ítem."),
+	v.examples(["Teclado mecánico compacto con switches táctiles."]),
+);
+
 const itemSchema = v.object({
 	id: itemIdSchema,
 	name: v.pipe(
@@ -72,24 +91,8 @@ export const getItemSchema = {
 
 export const createItemSchema = {
 	json: v.object({
-		name: v.pipe(
-			v.string("El nombre debe ser un texto válido."),
-			v.trim(),
-			v.nonEmpty("El nombre es obligatorio."),
-			v.minLength(3, "El nombre debe tener al menos 3 caracteres."),
-			v.maxLength(100, "El nombre no puede superar los 100 caracteres."),
-			v.description("Nombre único del ítem."),
-			v.examples(["Teclado mecánico"]),
-		),
-		description: v.optional(
-			v.pipe(
-				v.string("La descripción debe ser un texto válido."),
-				v.trim(),
-				v.maxLength(500, "La descripción no puede superar los 500 caracteres."),
-				v.description("Descripción opcional del ítem."),
-				v.examples(["Teclado mecánico compacto con switches táctiles."]),
-			),
-		),
+		name: itemNameSchema,
+		description: v.optional(itemDescriptionSchema),
 	}),
 	response: v.object({
 		success: v.literal(true),
@@ -117,7 +120,10 @@ export const replaceItemSchema = {
 export const updateItemSchema = {
 	param: v.object({ id: itemIdSchema }),
 	json: v.pipe(
-		v.partial(createItemSchema.json),
+		v.object({
+			name: v.optional(itemNameSchema),
+			description: v.nullish(itemDescriptionSchema),
+		}),
 		v.minEntries(1, "Debe enviar al menos un campo para actualizar."),
 	),
 	response: v.object({

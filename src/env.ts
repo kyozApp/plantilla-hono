@@ -1,45 +1,89 @@
 import * as v from "valibot";
 
-const EnvSchema = v.object({
-	PORT: v.pipe(
-		v.string(),
-		v.trim(),
-		v.digits("Must contain only digits"),
-		v.toNumber(),
-		v.integer("Must be an integer"),
-		v.minValue(1, "Must be between 1 and 65535"),
-		v.maxValue(65535, "Must be between 1 and 65535"),
-	),
-	NODE_ENV: v.picklist(
-		["development", "production", "test"],
-		"Must be one of: development, production, test",
-	),
-	CORS_ORIGIN: v.pipe(
-		v.string(),
-		v.trim(),
-		v.union([
-			v.literal("*"),
+const isValidCorsOrigin = (value: string): boolean => {
+	const url = URL.parse(value);
+	if (!url) return false;
+
+	return (
+		(url.protocol === "http:" || url.protocol === "https:") &&
+		url.origin === value
+	);
+};
+
+export const EnvSchema = v.pipe(
+	v.object({
+		PORT: v.config(
 			v.pipe(
 				v.string(),
-				v.transform((value) =>
-					value
-						.split(",")
-						.map((origin) => origin.trim())
-						.filter(Boolean),
-				),
-				v.array(
-					v.pipe(
-						v.string(),
-						v.url("Must be '*' or a comma-separated list of valid URLs"),
-					),
-				),
-				v.nonEmpty("Must be '*' or a comma-separated list of valid URLs"),
+				v.trim(),
+				v.digits("Must contain only digits"),
+				v.toNumber(),
+				v.integer("Must be an integer"),
+				v.minValue(1, "Must be between 1 and 65535"),
+				v.maxValue(65535, "Must be between 1 and 65535"),
 			),
-		]),
+			{ abortPipeEarly: true },
+		),
+		NODE_ENV: v.picklist(
+			["development", "production", "test"],
+			"Must be one of: development, production, test",
+		),
+		CORS_ORIGIN: v.pipe(
+			v.string(),
+			v.trim(),
+			v.union([
+				v.literal("*"),
+				v.pipe(
+					v.string(),
+					v.transform((value) =>
+						value
+							.split(",")
+							.map((origin) => origin.trim())
+							.filter(Boolean),
+					),
+					v.array(
+						v.pipe(
+							v.string(),
+							v.check(
+								isValidCorsOrigin,
+								"Must be a valid HTTP(S) origin without trailing slash or path (e.g. https://example.com)",
+							),
+						),
+					),
+					v.nonEmpty("Must be '*' or at least one valid HTTP(S) origin"),
+				),
+			]),
+		),
+		ENABLE_DOCS: v.optional(
+			v.pipe(
+				v.string(),
+				v.trim(),
+				v.parseBoolean(
+					{ truthy: ["true"], falsy: ["false"] },
+					"Must be 'true' or 'false'",
+				),
+			),
+		),
+	}),
+	v.forward(
+		v.partialCheck(
+			[["NODE_ENV"], ["CORS_ORIGIN"]],
+			(input) =>
+				!(input.NODE_ENV === "production" && input.CORS_ORIGIN === "*"),
+			"CORS_ORIGIN cannot be '*' in production. Specify explicit origins.",
+		),
+		["CORS_ORIGIN"],
 	),
-});
+	v.transform((input) => ({
+		...input,
+		ENABLE_DOCS: input.ENABLE_DOCS ?? input.NODE_ENV !== "production",
+	})),
+);
 
-const result = v.safeParse(EnvSchema, process.env);
+export const parseEnv = (source: Record<string, string | undefined>) =>
+	v.safeParse(EnvSchema, source);
+
+const result = parseEnv(process.env);
 
 if (!result.success) {
 	console.error("Invalid environment variables:\n");

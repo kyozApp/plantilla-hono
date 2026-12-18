@@ -2,7 +2,7 @@
 
 Plantilla base de desarrollo rápido para APIs REST modernas en **Node.js**, construida sobre **Hono v5**, **TypeScript**, **Valibot**, **Scalar (OpenAPI 3.1)** y **Biome**.
 
-Sigue una **Arquitectura Modular (Feature-Based)** orientada a dominios, con validación declarativa (`defineHandler`), fuente única de verdad con Valibot y contrato uniforme de respuestas. Consulta [ARCHITECTURE.md](ARCHITECTURE.md) para ver en detalle todas las convenciones y cómo escalar el proyecto.
+Sigue una **Arquitectura Modular (Feature-Based)** orientada a dominios, con validación declarativa (`defineHandler`), fuente única de verdad con Valibot (`target: "draft-2020-12"` para OpenAPI 3.1), contrato uniforme de respuestas y pruebas automatizadas con `node:test`.
 
 ---
 
@@ -22,12 +22,17 @@ cd mi-api
 ```bash
 pnpm i
 cp .env.example .env
+cp .env.example .env.test
 ```
 
 ### 3. Personalizar la plantilla
 
 1. En **`package.json`**, actualiza el campo `"name"` con el nombre de tu proyecto.
-2. En **`.env`**, actualiza `PORT`, `NODE_ENV` y `CORS_ORIGIN`.
+2. Configura tus variables de entorno (`.env` y `.env.test` están ignorados en `.gitignore`; solo `.env.example` se sube a git):
+   - **Desarrollo (`pnpm dev`):** usa `.env` (`PORT`, `NODE_ENV=development`, `CORS_ORIGIN` y opcionalmente `ENABLE_DOCS`).
+   - **Pruebas (`pnpm test`):** exige `.env.test` (o variables inyectadas en CI) con `NODE_ENV=test`. No lee `.env` para evitar tocar datos de desarrollo.
+   - **Producción (`pnpm start`):** exige el `.env` propio del servidor o las variables inyectadas por `systemd` / tu plataforma. Con `NODE_ENV=production`, `CORS_ORIGIN` **no** puede ser `*` (debe ser una lista separada por coma de orígenes HTTP/HTTPS válidos sin barra final ni path) y `ENABLE_DOCS` es `false` por defecto.
+3. _(Opcional)_ Si tu API necesita servir archivos públicos locales (logos, PDFs, assets fijos), crea la carpeta **`static/`** en la raíz del proyecto; se servirá automáticamente en `/static/*` bloqueando archivos ocultos. Para archivos subidos por usuarios en producción, usa una carpeta ignorada en `.gitignore` (ej. `uploads/`) o almacenamiento externo (S3 / R2).
 
 ### 4. Iniciar en desarrollo
 
@@ -44,14 +49,24 @@ pnpm dev
 
 ## 🛠️ Scripts Disponibles
 
-| Comando            | Descripción                                         |
-| ------------------ | --------------------------------------------------- |
-| `pnpm dev`         | Inicia el servidor en modo watch con `.env`.        |
-| `pnpm build`       | Compila TypeScript en `dist/`.                      |
-| `pnpm start`       | Ejecuta el servidor compilado (`dist/index.js`).    |
-| `pnpm typecheck`   | Verifica tipos de TypeScript sin emitir archivos.   |
-| `pnpm biome:check` | Ejecuta linter y verificación de formato con Biome. |
-| `pnpm biome:fix`   | Corrige formato y problemas automáticos con Biome.  |
+| Comando            | Descripción                                                            |
+| ------------------ | ---------------------------------------------------------------------- |
+| `pnpm dev`         | Inicia el servidor en modo watch con `.env`.                           |
+| `pnpm build`       | Compila `src/` a `dist/` usando `tsconfig.build.json`.                 |
+| `pnpm start`       | Ejecuta el servidor compilado (`dist/index.js`).                       |
+| `pnpm test`        | Ejecuta pruebas de módulos (`src/**/*.test.ts`) y globales (`tests/`). |
+| `pnpm typecheck`   | Verifica tipos de TypeScript en `src/` y `tests/`.                     |
+| `pnpm format`      | Formatea el proyecto con Biome.                                        |
+| `pnpm lint`        | Ejecuta el linter de Biome sin modificar archivos.                     |
+| `pnpm biome:check` | Ejecuta linter y verificación de formato con Biome.                    |
+| `pnpm biome:fix`   | Corrige formato y problemas automáticos con Biome.                     |
+
+---
+
+## 📚 Documentación
+
+- [Arquitectura y convenciones](docs/architecture.md) — estructura modular, contratos, manejo de errores y guía de escalado.
+- [Guía de pruebas](docs/testing.md) — estrategia híbrida, configuración de entorno y comandos por módulo o en modo watch.
 
 ---
 

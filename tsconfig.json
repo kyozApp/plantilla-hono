@@ -5,11 +5,8 @@
 		"strict": true,
 		"verbatimModuleSyntax": true,
 		"skipLibCheck": true,
-		"types": ["node"],
-		"jsx": "react-jsx",
-		"jsxImportSource": "hono/jsx",
-		"rootDir": "./src",
-		"outDir": "./dist"
+		"noEmit": true,
+		"types": ["node"]
 	},
-	"include": ["src"]
+	"include": ["src", "tests"]
 }

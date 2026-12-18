@@ -1,7 +1,8 @@
 import { Scalar } from "@scalar/hono-api-reference";
 
 import { itemsOpenApiPaths } from "../modules/items/items.docs.js";
-import { openApiSharedComponents } from "./schema.js";
+import { healthSchema } from "../routes/system.js";
+import { openApiSharedComponents, toOpenApiResponse } from "./schema.js";
 
 const SCALAR_CUSTOM_CSS = `
 	.light-mode {
@@ -73,22 +74,10 @@ const openApiDocument = {
 				description: "Verifica que la API esté activa y respondiendo.",
 				tags: ["Sistema"],
 				responses: {
-					"200": {
-						description: "Servidor operativo.",
-						content: {
-							"application/json": {
-								schema: {
-									type: "object",
-									properties: {
-										status: { type: "string", examples: ["ok"] },
-										uptime: { type: "number" },
-										timestamp: { type: "string", format: "date-time" },
-									},
-									required: ["status", "uptime", "timestamp"],
-								},
-							},
-						},
-					},
+					"200": toOpenApiResponse(
+						healthSchema.response,
+						"Servidor operativo.",
+					),
 				},
 			},
 		},
@@ -99,6 +88,8 @@ const openApiDocument = {
 /** Sub-app de Scalar que sirve la interfaz (/docs) y el documento OpenAPI 3.1 (/docs/openapi.json). */
 export const docsRouter = Scalar.serve({
 	document: openApiDocument,
+	pageTitle: "API Backend Hono — Documentación",
+	hideModels: true,
 	theme: "none",
 	customCss: SCALAR_CUSTOM_CSS,
 });

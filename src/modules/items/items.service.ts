@@ -72,7 +72,9 @@ export const createItem = (input: CreateItemInput): CreateItemOutput => {
 	const item: Item = {
 		id: crypto.randomUUID(),
 		name: input.name,
-		description: input.description,
+		...(input.description !== undefined
+			? { description: input.description }
+			: {}),
 		createdAt: timestamp,
 		updatedAt: timestamp,
 	};
@@ -97,7 +99,9 @@ export const replaceItem = (
 	const replaced: Item = {
 		id: existing.id,
 		name: input.name,
-		description: input.description,
+		...(input.description !== undefined
+			? { description: input.description }
+			: {}),
 		createdAt: existing.createdAt,
 		updatedAt: new Date().toISOString(),
 	};
@@ -119,9 +123,16 @@ export const updateItem = (
 		throw itemErrors.nameAlreadyExists();
 	}
 
+	const { description: _existingDesc, ...existingWithoutDesc } = existing;
+	const nextDescription =
+		input.description === null
+			? undefined
+			: (input.description ?? existing.description);
+
 	const updated: Item = {
-		...existing,
-		...input,
+		...existingWithoutDesc,
+		...(input.name !== undefined ? { name: input.name } : {}),
+		...(nextDescription !== undefined ? { description: nextDescription } : {}),
 		updatedAt: new Date().toISOString(),
 	};
 

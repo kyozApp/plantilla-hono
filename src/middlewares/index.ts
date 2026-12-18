@@ -12,8 +12,10 @@ export const registerMiddlewares = (app: Hono) => {
 	// Trazabilidad: asigna un X-Request-Id único por petición
 	app.use(requestId());
 
-	// Registro de peticiones HTTP en consola
-	app.use(logger());
+	// Registro de peticiones HTTP en consola (silenciado en test)
+	if (env.NODE_ENV !== "test") {
+		app.use(logger());
+	}
 
 	// Cabeceras HTTP de seguridad (nosniff, HSTS, X-Frame-Options, etc.)
 	app.use(secureHeaders());

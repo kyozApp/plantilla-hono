@@ -5,12 +5,13 @@ import type { AppException } from "../lib/app-exception.js";
 
 type ParameterLocation = "path" | "query" | "header" | "cookie";
 
-/** Convierte un esquema Valibot a JSON Schema compatible con OpenAPI 3.1. */
+/** Convierte un esquema Valibot a JSON Schema Draft 2020-12 compatible con OpenAPI 3.1. */
 export const toOpenApiSchema = (
 	schema: v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>,
 	typeMode: "input" | "output" = "input",
 ) => {
 	const { $schema: _, ...jsonSchema } = toJsonSchema(schema, {
+		target: "draft-2020-12",
 		errorMode: "ignore",
 		typeMode,
 	});
