@@ -1,6 +1,6 @@
 # ⚡ Plantilla Hono
 
-Plantilla base de desarrollo rápido para APIs REST modernas en **Node.js**, construida sobre **Hono v5**, **TypeScript**, **Valibot**, **Scalar (OpenAPI 3.1)** y **Biome**.
+Plantilla base de desarrollo rápido para APIs REST modernas en **Node.js**, construida sobre **Hono**, **TypeScript**, **Valibot**, **Pino**, **Scalar (OpenAPI)** y **Biome**.
 
 Sigue una **Arquitectura Modular (Feature-Based)** orientada a dominios, con validación declarativa (`defineHandler`), fuente única de verdad con Valibot (`target: "draft-2020-12"` para OpenAPI 3.1), contrato uniforme de respuestas y pruebas automatizadas con `node:test`.
 

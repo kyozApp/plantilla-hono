@@ -35,11 +35,9 @@ export const EnvSchema = v.pipe(
 				v.literal("*"),
 				v.pipe(
 					v.string(),
+					v.nonEmpty("Must be '*' or at least one valid HTTP(S) origin"),
 					v.transform((value) =>
-						value
-							.split(",")
-							.map((origin) => origin.trim())
-							.filter(Boolean),
+						value.split(",").map((origin) => origin.trim()),
 					),
 					v.array(
 						v.pipe(
@@ -50,7 +48,6 @@ export const EnvSchema = v.pipe(
 							),
 						),
 					),
-					v.nonEmpty("Must be '*' or at least one valid HTTP(S) origin"),
 				),
 			]),
 		),
@@ -61,6 +58,16 @@ export const EnvSchema = v.pipe(
 				v.parseBoolean(
 					{ truthy: ["true"], falsy: ["false"] },
 					"Must be 'true' or 'false'",
+				),
+			),
+		),
+		LOG_LEVEL: v.optional(
+			v.pipe(
+				v.string(),
+				v.trim(),
+				v.picklist(
+					["fatal", "error", "warn", "info", "debug", "trace", "silent"],
+					"Must be one of: fatal, error, warn, info, debug, trace, silent",
 				),
 			),
 		),
@@ -77,6 +84,13 @@ export const EnvSchema = v.pipe(
 	v.transform((input) => ({
 		...input,
 		ENABLE_DOCS: input.ENABLE_DOCS ?? input.NODE_ENV !== "production",
+		LOG_LEVEL:
+			input.LOG_LEVEL ??
+			(input.NODE_ENV === "test"
+				? "silent"
+				: input.NODE_ENV === "production"
+					? "info"
+					: "debug"),
 	})),
 );
 
@@ -92,3 +106,5 @@ if (!result.success) {
 }
 
 export const env = result.output;
+
+export type Env = typeof env;

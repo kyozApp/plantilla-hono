@@ -2,8 +2,9 @@ import type { Context, ErrorHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 
-import { env } from "../env.js";
+import { type Env, env } from "../env.js";
 import { AppException } from "../lib/app-exception.js";
+import { logger as defaultLogger, type Logger } from "../lib/logger.js";
 
 type ValidationFieldIssue = {
 	field?: string;
@@ -158,123 +159,151 @@ const formatValidationIssues = (
 		}),
 	);
 
-/** Maneja errores controlados del cliente (sin log) y errores del servidor 5xx (con log y requestId). */
-export const errorHandler: ErrorHandler = (err, c) => {
-	// ============================================================
-	// ERRORES DE APLICACIÓN (AppException: negocio y timeout)
-	// ============================================================
-	if (err instanceof AppException) {
-		const isServerError = err.status >= 500;
-		const requestId = isServerError ? (c.get("requestId") ?? null) : null;
+const getRequestLogger = (
+	c: Context,
+	fallbackLogger: Logger,
+	requestId: string | null,
+): Logger => {
+	const contextLogger = c.get("logger");
+	if (contextLogger) return contextLogger;
 
-		if (isServerError) {
-			console.error(`[${requestId}] Application error (${err.code}):`, err);
-		}
+	return requestId ? fallbackLogger.child({ requestId }) : fallbackLogger;
+};
 
-		return sendError(c, err.status, {
-			code: err.code,
-			message: err.message,
-			requestId,
-		});
-	}
+/** Crea el manejador global de errores parametrizable por entorno y logger (sin log en 4xx, con log estructurado y requestId en 5xx). */
+export const createErrorHandler =
+	(
+		nodeEnv: Env["NODE_ENV"] = env.NODE_ENV,
+		fallbackLogger: Logger = defaultLogger,
+	): ErrorHandler =>
+	(err, c) => {
+		// ============================================================
+		// ERRORES DE APLICACIÓN (AppException: negocio y timeout)
+		// ============================================================
+		if (err instanceof AppException) {
+			const isServerError = err.status >= 500;
+			const requestId = isServerError ? (c.get("requestId") ?? null) : null;
 
-	// ============================================================
-	// ERRORES HTTP DE HONO (Validación, body parser, middlewares)
-	// ============================================================
-	if (err instanceof HTTPException) {
-		// Error de validación de entrada con Valibot (400)
-		if (err.status === 400 && isValidationCause(err.cause)) {
-			return sendError(c, 400, {
-				code: "VALIDATION_ERROR",
-				message: "Los datos enviados no son válidos.",
-				detail: formatValidationIssues(err.cause),
-			});
-		}
+			if (isServerError) {
+				getRequestLogger(c, fallbackLogger, requestId).error(
+					{ err, code: err.code, statusCode: err.status },
+					"Application error",
+				);
+			}
 
-		// Error por cuerpo JSON malformado enviado por el cliente (400)
-		if (
-			err.status === 400 &&
-			err.message === "Malformed JSON in request body"
-		) {
-			return sendError(c, 400, {
-				code: "INVALID_JSON",
-				message: "El cuerpo JSON enviado no es válido.",
-			});
-		}
-
-		// Error por multipart/form-data malformado enviado por el cliente (400)
-		if (
-			err.status === 400 &&
-			err.message.startsWith("Malformed FormData request")
-		) {
-			return sendError(c, 400, {
-				code: "INVALID_FORM_DATA",
-				message: "El formulario enviado no es válido.",
-			});
-		}
-
-		// Error por cabecera Content-Type inválida (400)
-		if (err.status === 400 && err.message === "Invalid Content-Type") {
-			return sendError(c, 400, {
-				code: "INVALID_CONTENT_TYPE",
-				message: "La cabecera Content-Type no es válida.",
-			});
-		}
-
-		// Error de validación de respuesta con Valibot (bug interno: el endpoint no cumple su esquema)
-		if (err.status === 500 && isValidationCause(err.cause)) {
-			const requestId = c.get("requestId") ?? null;
-
-			console.error(
-				`[${requestId}] Response validation failed:`,
-				formatValidationIssues(err.cause),
-			);
-
-			return sendError(c, 500, {
-				code: "INTERNAL_SERVER_ERROR",
-				message: "Ocurrió un error interno en el servidor.",
+			return sendError(c, err.status, {
+				code: err.code,
+				message: err.message,
 				requestId,
 			});
 		}
 
-		// Otros HTTPException (ej. bearerAuth 401, csrf 403, bodyLimit 413, timeout 504, etc.)
-		const isServerError = err.status >= 500;
-		const requestId = isServerError ? (c.get("requestId") ?? null) : null;
-		const fallback = HTTP_EXCEPTION_DEFAULTS[err.status] ?? {
-			code: isServerError ? "INTERNAL_SERVER_ERROR" : "HTTP_ERROR",
-			message: isServerError
-				? "Ocurrió un error interno en el servidor."
-				: "No se pudo completar la solicitud.",
-		};
+		// ============================================================
+		// ERRORES HTTP DE HONO (Validación, body parser, middlewares)
+		// ============================================================
+		if (err instanceof HTTPException) {
+			// Error de validación de entrada con Valibot (400)
+			if (err.status === 400 && isValidationCause(err.cause)) {
+				return sendError(c, 400, {
+					code: "VALIDATION_ERROR",
+					message: "Los datos enviados no son válidos.",
+					detail: formatValidationIssues(err.cause),
+				});
+			}
 
-		if (isServerError) {
-			console.error(`[${requestId}] HTTPException (${err.status}):`, err);
+			// Error por cuerpo JSON malformado enviado por el cliente (400)
+			if (
+				err.status === 400 &&
+				err.message === "Malformed JSON in request body"
+			) {
+				return sendError(c, 400, {
+					code: "INVALID_JSON",
+					message: "El cuerpo JSON enviado no es válido.",
+				});
+			}
+
+			// Error por multipart/form-data malformado enviado por el cliente (400)
+			if (
+				err.status === 400 &&
+				err.message.startsWith("Malformed FormData request")
+			) {
+				return sendError(c, 400, {
+					code: "INVALID_FORM_DATA",
+					message: "El formulario enviado no es válido.",
+				});
+			}
+
+			// Error por cabecera Content-Type inválida (400)
+			if (err.status === 400 && err.message === "Invalid Content-Type") {
+				return sendError(c, 400, {
+					code: "INVALID_CONTENT_TYPE",
+					message: "La cabecera Content-Type no es válida.",
+				});
+			}
+
+			// Error de validación de respuesta con Valibot (bug interno: el endpoint no cumple su esquema)
+			if (err.status === 500 && isValidationCause(err.cause)) {
+				const requestId = c.get("requestId") ?? null;
+
+				getRequestLogger(c, fallbackLogger, requestId).error(
+					{ issues: formatValidationIssues(err.cause) },
+					"Response validation failed",
+				);
+
+				return sendError(c, 500, {
+					code: "INTERNAL_SERVER_ERROR",
+					message: "Ocurrió un error interno en el servidor.",
+					requestId,
+				});
+			}
+
+			// Otros HTTPException (ej. bearerAuth 401, csrf 403, bodyLimit 413, timeout 504, etc.)
+			const isServerError = err.status >= 500;
+			const requestId = isServerError ? (c.get("requestId") ?? null) : null;
+			const fallback = HTTP_EXCEPTION_DEFAULTS[err.status] ?? {
+				code: isServerError ? "INTERNAL_SERVER_ERROR" : "HTTP_ERROR",
+				message: isServerError
+					? "Ocurrió un error interno en el servidor."
+					: "No se pudo completar la solicitud.",
+			};
+
+			if (isServerError) {
+				getRequestLogger(c, fallbackLogger, requestId).error(
+					{ err, statusCode: err.status },
+					"HTTPException server error",
+				);
+			}
+
+			return sendError(c, err.status, {
+				code: fallback.code,
+				message:
+					isServerError && nodeEnv === "production"
+						? fallback.message
+						: err.message || fallback.message,
+				requestId,
+				headers: getPreservedHeaders(err.res),
+			});
 		}
 
-		return sendError(c, err.status, {
-			code: fallback.code,
+		// ============================================================
+		// ERRORES INTERNOS INESPERADOS (Con logger.error y requestId)
+		// ============================================================
+		const requestId = c.get("requestId") ?? null;
+
+		getRequestLogger(c, fallbackLogger, requestId).error(
+			{ err },
+			"Unhandled error",
+		);
+
+		return sendError(c, 500, {
+			code: "INTERNAL_SERVER_ERROR",
 			message:
-				isServerError && env.NODE_ENV === "production"
-					? fallback.message
-					: err.message || fallback.message,
+				nodeEnv === "production"
+					? "Ocurrió un error interno en el servidor."
+					: err.message || "Ocurrió un error interno en el servidor.",
 			requestId,
-			headers: getPreservedHeaders(err.res),
 		});
-	}
+	};
 
-	// ============================================================
-	// ERRORES INTERNOS INESPERADOS (Con console.error y requestId)
-	// ============================================================
-	const requestId = c.get("requestId") ?? null;
-
-	console.error(`[${requestId}] Unhandled error:`, err);
-
-	return sendError(c, 500, {
-		code: "INTERNAL_SERVER_ERROR",
-		message:
-			env.NODE_ENV === "production"
-				? "Ocurrió un error interno en el servidor."
-				: err.message || "Ocurrió un error interno en el servidor.",
-		requestId,
-	});
-};
+/** Instancia por defecto del manejador global de errores ligada al entorno activo. */
+export const errorHandler: ErrorHandler = createErrorHandler();

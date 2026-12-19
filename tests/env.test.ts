@@ -23,7 +23,7 @@ describe("parseEnv", () => {
 		);
 	});
 
-	it("habilita ENABLE_DOCS por defecto en development y test", () => {
+	it("habilita ENABLE_DOCS y aplica LOG_LEVEL por defecto en development y test", () => {
 		const dev = parseEnv(baseEnv);
 		assert.equal(dev.success, true);
 		if (dev.success) {
@@ -31,16 +31,18 @@ describe("parseEnv", () => {
 			assert.equal(dev.output.NODE_ENV, "development");
 			assert.equal(dev.output.CORS_ORIGIN, "*");
 			assert.equal(dev.output.ENABLE_DOCS, true);
+			assert.equal(dev.output.LOG_LEVEL, "debug");
 		}
 
 		const test = parseEnv({ ...baseEnv, NODE_ENV: "test" });
 		assert.equal(test.success, true);
 		if (test.success) {
 			assert.equal(test.output.ENABLE_DOCS, true);
+			assert.equal(test.output.LOG_LEVEL, "silent");
 		}
 	});
 
-	it("acepta orígenes HTTP/HTTPS explícitos y desactiva ENABLE_DOCS por defecto en producción", () => {
+	it("acepta orígenes HTTP/HTTPS explícitos y usa defaults de producción (ENABLE_DOCS=false, LOG_LEVEL=info)", () => {
 		const result = parseEnv({
 			PORT: "3000",
 			NODE_ENV: "production",
@@ -56,6 +58,17 @@ describe("parseEnv", () => {
 			"https://app.example.com",
 		]);
 		assert.equal(result.output.ENABLE_DOCS, false);
+		assert.equal(result.output.LOG_LEVEL, "info");
+	});
+
+	it("permite sobreescribir LOG_LEVEL y rechaza niveles inválidos", () => {
+		const custom = parseEnv({ ...baseEnv, LOG_LEVEL: "warn" });
+		assert.equal(custom.success, true);
+		if (custom.success) {
+			assert.equal(custom.output.LOG_LEVEL, "warn");
+		}
+
+		assert.equal(parseEnv({ ...baseEnv, LOG_LEVEL: "verbose" }).success, false);
 	});
 
 	it("permite habilitar docs explícitamente en producción con ENABLE_DOCS=true", () => {
@@ -93,6 +106,8 @@ describe("parseEnv", () => {
 		for (const invalidOrigin of [
 			"https://app.example.com/",
 			"https://app.example.com/api",
+			"https://app.example.com,",
+			"https://app.example.com, ,https://other.example.com",
 			"ftp://app.example.com",
 			"no-es-url",
 			" , , ",

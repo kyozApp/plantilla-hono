@@ -7,7 +7,7 @@ type ParameterLocation = "path" | "query" | "header" | "cookie";
 
 /** Convierte un esquema Valibot a JSON Schema Draft 2020-12 compatible con OpenAPI 3.1. */
 export const toOpenApiSchema = (
-	schema: v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>,
+	schema: v.GenericSchema,
 	typeMode: "input" | "output" = "input",
 ) => {
 	const { $schema: _, ...jsonSchema } = toJsonSchema(schema, {
@@ -20,7 +20,7 @@ export const toOpenApiSchema = (
 
 /** Convierte un esquema Valibot de objeto en parámetros OpenAPI (path, query, header o cookie). */
 export const toOpenApiParameters = (
-	schema: v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>,
+	schema: v.GenericSchema,
 	location: ParameterLocation,
 ) => {
 	const jsonSchema = toOpenApiSchema(schema, "input");
@@ -55,7 +55,7 @@ export const toOpenApiParameters = (
 
 /** Convierte un esquema de respuesta Valibot en un bloque Response Object de OpenAPI 3.1. */
 export const toOpenApiResponse = (
-	schema: v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>,
+	schema: v.GenericSchema,
 	description?: string,
 ) => {
 	const jsonSchema = toOpenApiSchema(schema, "output");

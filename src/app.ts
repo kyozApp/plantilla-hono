@@ -1,30 +1,48 @@
 import { Hono } from "hono";
 
 import { docsRouter } from "./docs/index.js";
-import { env } from "./env.js";
+import { type Env, env } from "./env.js";
+import { logger as defaultLogger, type Logger } from "./lib/logger.js";
 import { configureValibot } from "./lib/valibot.js";
-import { errorHandler } from "./middlewares/error-handler.js";
+import { createErrorHandler } from "./middlewares/error-handler.js";
 import { registerMiddlewares } from "./middlewares/index.js";
 import { notFoundHandler } from "./middlewares/not-found.js";
 import { registerStaticFiles } from "./middlewares/static.js";
 import { router } from "./routes/index.js";
 import { systemRouter } from "./routes/system.js";
 
-configureValibot();
+type CreateAppOptions = {
+	enableDocs?: boolean;
+	nodeEnv?: Env["NODE_ENV"];
+	logger?: Logger;
+};
 
-const app = new Hono();
+/** Crea una instancia configurada de Hono (facilita pruebas aisladas y composición). */
+export const createApp = (options: CreateAppOptions = {}) => {
+	const enableDocs = options.enableDocs ?? env.ENABLE_DOCS;
+	const nodeEnv = options.nodeEnv ?? env.NODE_ENV;
+	const appLogger = options.logger ?? defaultLogger;
 
-registerMiddlewares(app);
-registerStaticFiles(app);
+	configureValibot();
 
-app.route("/", systemRouter);
-app.route("/api/v1", router);
+	const app = new Hono();
 
-if (env.ENABLE_DOCS) {
-	app.route("/docs", docsRouter);
-}
+	registerMiddlewares(app, { logger: appLogger });
+	registerStaticFiles(app);
 
-app.notFound(notFoundHandler);
-app.onError(errorHandler);
+	app.route("/", systemRouter);
+	app.route("/api/v1", router);
+
+	if (enableDocs) {
+		app.route("/docs", docsRouter);
+	}
+
+	app.notFound(notFoundHandler);
+	app.onError(createErrorHandler(nodeEnv, appLogger));
+
+	return app;
+};
+
+const app = createApp();
 
 export default app;

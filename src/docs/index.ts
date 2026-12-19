@@ -48,8 +48,7 @@ const openApiDocument = {
 	info: {
 		title: "API Backend Hono",
 		version: "1.0.0",
-		description:
-			"API REST moderna construida con Hono v5, TypeScript y Valibot.",
+		description: "API REST moderna construida con Hono, TypeScript y Valibot.",
 	},
 	servers: [
 		{
@@ -89,6 +88,7 @@ const openApiDocument = {
 export const docsRouter = Scalar.serve({
 	document: openApiDocument,
 	pageTitle: "API Backend Hono — Documentación",
+	localization: { locale: "es" },
 	hideModels: true,
 	theme: "none",
 	customCss: SCALAR_CUSTOM_CSS,

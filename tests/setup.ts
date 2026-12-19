@@ -9,7 +9,7 @@ if (existsSync(envTestPath)) {
 
 if (process.env.NODE_ENV && process.env.NODE_ENV !== "test") {
 	console.error(
-		`Invalid NODE_ENV for tests: expected "test", received "${process.env.NODE_ENV}". Check your .env.test file.`,
+		`Invalid NODE_ENV for tests: expected "test", received "${process.env.NODE_ENV}". Check your .env.test file or shell environment.`,
 	);
 	process.exit(1);
 }

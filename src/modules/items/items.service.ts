@@ -119,7 +119,7 @@ export const updateItem = (
 ): UpdateItemOutput => {
 	const existing = getItemById(id);
 
-	if (input.name && hasDuplicateName(input.name, id)) {
+	if (input.name !== undefined && hasDuplicateName(input.name, id)) {
 		throw itemErrors.nameAlreadyExists();
 	}
 

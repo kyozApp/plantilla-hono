@@ -33,7 +33,7 @@ Antes de ejecutar cualquier archivo de test, `--import ./tests/setup.ts`:
 1. Carga `.env.test` si existe en tu máquina local (ignorado por `.gitignore`).
 2. Verifica que, si `NODE_ENV` está definido, su valor sea exactamente `"test"` (deteniendo la ejecución si copiaste `.env.example` y olvidaste cambiar `NODE_ENV=development`).
 3. Delega la validación estricta de `PORT`, `NODE_ENV`, `CORS_ORIGIN` y demás variables a `src/env.ts`.
-4. Con `NODE_ENV=test`, el middleware `logger()` de Hono se silencia automáticamente para mantener limpia la salida de consola.
+4. Con `NODE_ENV=test`, `LOG_LEVEL` toma por defecto `"silent"`, silenciando automáticamente el logger de Pino para mantener limpia la salida de consola.
 
 Ejemplo mínimo de `.env.test`:
 

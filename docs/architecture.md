@@ -6,7 +6,7 @@ Este documento describe la arquitectura, nomenclatura y reglas de diseño de **P
 
 ## 1. Estilo Arquitectónico
 
-La plantilla implementa una **Arquitectura Modular Monolítica (Feature-Based)** con separación estricta de responsabilidades dentro de cada módulo, alineada con las buenas prácticas oficiales de **Hono v5**, **Valibot** y **Scalar**:
+La plantilla implementa una **Arquitectura Modular Monolítica (Feature-Based)** con separación estricta de responsabilidades dentro de cada módulo, alineada con las buenas prácticas oficiales de **Hono**, **Valibot** y **Scalar**:
 
 - **Infraestructura transversal en `src/`:** arranque, composición HTTP, middlewares, utilidades y OpenAPI.
 - **Dominios aislados en `src/modules/<recurso>/`:** cada recurso agrupa su esquema, errores, servicio, rutas, documentación y pruebas (`*.test.ts`) en una sola carpeta.
@@ -30,11 +30,13 @@ src/
 │   └── schema.ts
 ├── lib/
 │   ├── app-exception.ts
+│   ├── logger.ts
 │   └── valibot.ts
 ├── middlewares/
 │   ├── index.ts
 │   ├── error-handler.ts
 │   ├── not-found.ts
+│   ├── request-logger.ts
 │   ├── static.ts
 │   └── timeout.ts
 ├── routes/
@@ -55,17 +57,17 @@ tests/
 └── error-handler.test.ts
 ```
 
-| Ruta                     | Responsabilidad                                                                                                                                                                                                                                                                                                        |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/index.ts`           | Inicia el servidor HTTP (`@hono/node-server`) y gestiona el apagado limpio (`SIGINT`/`SIGTERM` con `Symbol.asyncDispose`).                                                                                                                                                                                             |
-| `src/app.ts`             | Orquestador puro de la instancia de Hono: configura Valibot, middlewares globales, estáticos (`registerStaticFiles`), rutas, Scalar (`/docs` según `ENABLE_DOCS`) y manejadores `404` / `onError`.                                                                                                                     |
-| `src/env.ts`             | Valida y tipa `process.env` al arrancar usando Valibot (`PORT`, `NODE_ENV` y `CORS_ORIGIN` obligatorios; orígenes CORS HTTP/HTTPS estrictos; bloqueo de `CORS_ORIGIN=*` en producción; `ENABLE_DOCS` opcional).                                                                                                        |
-| `src/lib/`               | Piezas transversales reutilizables sin lógica de negocio (`AppException`, `configureValibot`).                                                                                                                                                                                                                         |
-| `src/middlewares/`       | Middlewares globales (`index.ts`) y especializados en archivos separados (`error-handler.ts`, `not-found.ts`, `static.ts`, `timeout.ts`). `static.ts` solo monta `/static/*` si existe `static/` en la raíz, bloqueando archivos ocultos y enviando `Cross-Origin-Resource-Policy: cross-origin` para assets públicos. |
-| `src/routes/`            | Montaje de rutas del sistema (`system.ts`: `/health` validado con Valibot) y agrupación de módulos de la API (`index.ts` montado en `/api/v1`).                                                                                                                                                                        |
-| `src/docs/`              | Documento OpenAPI 3.1 servido con `Scalar.serve` (`index.ts`, con `hideModels: true`) y traductores Valibot/AppException → OpenAPI 3.1 (`schema.ts` con `target: "draft-2020-12"`).                                                                                                                                    |
-| `src/modules/<recurso>/` | Módulos de negocio independientes (incluyendo sus propias pruebas `<recurso>.test.ts`).                                                                                                                                                                                                                                |
-| `tests/`                 | Setup del entorno de pruebas (`setup.ts`) y pruebas transversales de infraestructura (`node:test`).                                                                                                                                                                                                                    |
+| Ruta                     | Responsabilidad                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/index.ts`           | Inicia el servidor HTTP (`@hono/node-server`), captura errores de arranque (`server.on("error")`) y gestiona el apagado limpio (`SIGINT`/`SIGTERM` con `Symbol.asyncDispose`).                                                                                                                                                                                                                                                                                                                    |
+| `src/app.ts`             | Exporta la fábrica `createApp()` (y la instancia por defecto `app`): configura Valibot, middlewares globales, estáticos (`registerStaticFiles`), rutas, Scalar (`/docs` según `ENABLE_DOCS`) y manejadores `404` / `onError`.                                                                                                                                                                                                                                                                     |
+| `src/env.ts`             | Valida y tipa `process.env` al arrancar usando Valibot (`PORT`, `NODE_ENV` y `CORS_ORIGIN` obligatorios; orígenes CORS HTTP/HTTPS estrictos; bloqueo de `CORS_ORIGIN=*` en producción; `ENABLE_DOCS` y `LOG_LEVEL` opcionales).                                                                                                                                                                                                                                                                   |
+| `src/lib/`               | Piezas transversales reutilizables sin lógica de negocio (`AppException`, `logger` estructurado con Pino y `configureValibot`).                                                                                                                                                                                                                                                                                                                                                                   |
+| `src/middlewares/`       | Middlewares globales (`index.ts`) y especializados en archivos separados (`error-handler.ts`, `not-found.ts`, `request-logger.ts`, `static.ts`, `timeout.ts`). `request-logger.ts` adjunta un child logger con `requestId` en `c.get("logger")` (JSON puro en producción, `pino-pretty` en dev, silencioso en test). `static.ts` solo monta `/static/*` si existe `static/` en la raíz, bloqueando archivos ocultos y enviando `Cross-Origin-Resource-Policy: cross-origin` para assets públicos. |
+| `src/routes/`            | Montaje de rutas del sistema (`system.ts`: `/health` validado con Valibot) y agrupación de módulos de la API (`index.ts` montado en `/api/v1`).                                                                                                                                                                                                                                                                                                                                                   |
+| `src/docs/`              | Documento OpenAPI 3.1 servido con `Scalar.serve` (`index.ts`, con `localization: { locale: "es" }` y `hideModels: true`) y traductores Valibot/AppException → OpenAPI 3.1 (`schema.ts` con `target: "draft-2020-12"`).                                                                                                                                                                                                                                                                            |
+| `src/modules/<recurso>/` | Módulos de negocio independientes (incluyendo sus propias pruebas `<recurso>.test.ts`).                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `tests/`                 | Setup del entorno de pruebas (`setup.ts`) y pruebas transversales de infraestructura (`node:test`).                                                                                                                                                                                                                                                                                                                                                                                               |
 
 ---
 
@@ -145,29 +147,45 @@ Toda respuesta bajo `/api/*` y cualquier error de la aplicación (incluyendo `40
 
 ### Reglas de éxito y error
 
-| Tipo                                                                                               | `success` | `data`           | `error`                                              | `console.error` |
-| -------------------------------------------------------------------------------------------------- | --------- | ---------------- | ---------------------------------------------------- | --------------- |
-| **Éxito (`2xx`)**                                                                                  | `true`    | Payload o `null` | `null`                                               | No              |
-| **Error de validación (`400`)**                                                                    | `false`   | `null`           | `{ requestId: null, detail: [{ field?, message }] }` | No              |
-| **Error controlado (`4xx`: `AppException`, `HTTPException` de Hono, `404`, `408`, body inválido)** | `false`   | `null`           | `{ requestId: null, detail: null }`                  | No              |
-| **Error del servidor (`5xx`: `AppException >= 500`, `HTTPException >= 500`, error inesperado)**    | `false`   | `null`           | `{ requestId: "<uuid>", detail: null }`              | Sí              |
+| Tipo                                                                                               | `success` | `data`           | `error`                                              | `logger.error` |
+| -------------------------------------------------------------------------------------------------- | --------- | ---------------- | ---------------------------------------------------- | -------------- |
+| **Éxito (`2xx`)**                                                                                  | `true`    | Payload o `null` | `null`                                               | No             |
+| **Error de validación (`400`)**                                                                    | `false`   | `null`           | `{ requestId: null, detail: [{ field?, message }] }` | No             |
+| **Error controlado (`4xx`: `AppException`, `HTTPException` de Hono, `404`, `408`, body inválido)** | `false`   | `null`           | `{ requestId: null, detail: null }`                  | No             |
+| **Error del servidor (`5xx`: `AppException >= 500`, `HTTPException >= 500`, error inesperado)**    | `false`   | `null`           | `{ requestId: "<uuid>", detail: null }`              | Sí             |
 
 - En `NODE_ENV=production`, los errores `5xx` inesperados y `HTTPException >= 500` ocultan el detalle interno (`err.message`) y devuelven un mensaje genérico junto al `requestId` para rastrearlo en logs.
 - En `HTTPException` genéricos de Hono (ej. `bearerAuth`, `jwt`, `methodNotAllowed`), se preservan las cabeceras de protocolo (`WWW-Authenticate`, `Retry-After`, `Allow`) si vienen en `err.res`.
 
 ---
 
-## 5. Convenciones de Estilo e Idioma
+## 5. Logging Estructurado (Pino)
+
+La aplicación usa **Pino** (`src/lib/logger.ts`) con formato adaptado al entorno: JSON puro en una línea (UTC) en `production` (listo para `systemd`/`journalctl`), `pino-pretty` en hora local en `development` y `silent` en `test`. Dentro de rutas HTTP usa `c.get("logger")` (incluye `requestId` automáticamente); en servicios, Prisma o workers importa `logger` desde `src/lib/logger.ts`.
+
+| Nivel    | Cuándo usarlo                                                    | Por defecto en |
+| -------- | ---------------------------------------------------------------- | -------------- |
+| `fatal`  | Error irrecuperable que detiene el proceso (`process.exit(1)`).  | —              |
+| `error`  | Fallos del servidor (`5xx`), errores de BD o servicios externos. | —              |
+| `warn`   | Respuestas `4xx` o situaciones anómalas recuperables.            | —              |
+| `info`   | Eventos normales clave (arranque, cierre, requests `2xx`/`3xx`). | `production`   |
+| `debug`  | Trazas de depuración y healthchecks `200` (`/health`).           | `development`  |
+| `trace`  | Detalle paso a paso muy granular (uso puntual de diagnóstico).   | —              |
+| `silent` | Desactiva toda salida de logs.                                   | `test`         |
+
+---
+
+## 6. Convenciones de Estilo e Idioma
 
 - **Funciones:** preferir _arrow functions_ (`const fn = () => {}`).
 - **Idioma:**
   - Respuestas al cliente, mensajes de validación Valibot y documentación OpenAPI/Scalar → **español**.
-  - Logs internos de consola (`console.log` / `console.error`) y errores de `src/env.ts` → **inglés**.
+  - Logs internos (`logger` con Pino) y errores de `src/env.ts` → **inglés**.
 - **Formato y linting:** gestionado exclusivamente por **Biome** (`pnpm biome:check` / `pnpm biome:fix`).
 
 ---
 
-## 6. Cómo Escalar la Plantilla
+## 7. Cómo Escalar la Plantilla
 
 La plantilla evita carpetas vacías innecesarias. Cuando un proyecto requiera capacidades adicionales, encajan así sin refactorizar lo existente:
 
@@ -183,7 +201,7 @@ La plantilla evita carpetas vacías innecesarias. Cuando un proyecto requiera ca
   - Si existen variables globales compartidas en toda la app, centralizarlas con `createFactory<AppEnv>()` de `hono/factory` en `src/lib/factory.ts`.
 - **Módulos grandes:**
   - Si `*.service.ts` crece demasiado, dividirlo en `services/` por caso de uso (ej. `create-order.service.ts`) o por lectura/escritura (`<recurso>.queries.ts` y `<recurso>.commands.ts`) **solo dentro del módulo que lo necesite**.
-  - Si `*.routes.ts` crece demasiado, extraer los handlers a `<recurso>.handlers.ts` usando `createFactory()` de Hono v5.
+  - Si `*.routes.ts` crece demasiado, extraer los handlers a `<recurso>.handlers.ts` usando `defineHandler()` de `hono/handler` directamente (o `factory.defineHandler()` desde `createFactory<AppEnv>()` si comparten variables globales tipadas).
 - **Tareas programadas (Cron / Jobs):**
   - Crear `src/jobs/` e iniciar/detener los jobs desde `src/index.ts` (nunca desde `src/app.ts`, para no dispararlos al importar `app` en pruebas).
 - **Configuración extendida:**
