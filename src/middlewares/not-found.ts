@@ -1,6 +1,6 @@
 import type { NotFoundHandler } from "hono";
 
-/** Maneja rutas no encontradas (404) sin loguear en consola. */
+/** Maneja rutas no encontradas (404) con formato uniforme, sin emitir logger.error. */
 export const notFoundHandler: NotFoundHandler = (c) => {
 	return c.json(
 		{
